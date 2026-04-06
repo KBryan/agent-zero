@@ -152,14 +152,22 @@
 
         .skills-list {
             margin-top: 1rem;
+            display: flex;
+            flex-direction: column;
         }
 
         .skill-card {
-            border: 1px solid var(--color-border);
-            border-radius: 4px;
-            padding: 0.75rem;
-            margin-top: 0.75rem;
-            background: var(--color-bg-primary);
+            padding: 1rem 0.75rem;
+            background: transparent;
+            border-bottom: 1px solid var(--color-border);
+        }
+
+        .skill-card:first-child {
+            padding-top: 0.5rem;
+        }
+
+        .skill-card:last-child {
+            border-bottom: none;
         }
 
         .skill-header {
@@ -216,11 +224,10 @@
 
         .skills-empty {
             margin-top: 1rem;
-            padding: 0.75rem;
-            border: 1px dashed var(--color-border);
-            border-radius: 4px;
+            padding: 1rem 0.75rem;
             text-align: center;
             color: var(--color-text-secondary);
+            font-style: italic;
         }
 
         .loading {

@@ -256,7 +256,13 @@ class _WatchRegistry:
 def _normalize_root(root: str) -> str:
     normalized = os.path.abspath(os.path.normpath(root))
     if not os.path.exists(normalized):
-        os.makedirs(normalized, exist_ok=True)
+        try:
+            os.makedirs(normalized, exist_ok=True)
+        except OSError as e:
+            # Gracefully skip paths that cannot be created in read-only environments
+            if getattr(e, "errno", None) == 30:
+                return normalized
+            raise
     if not os.path.isdir(normalized):
         raise NotADirectoryError(normalized)
     return normalized

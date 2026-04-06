@@ -1,5 +1,7 @@
 import asyncio
+import base64
 from dataclasses import dataclass
+import os
 import re
 import shlex
 import time
@@ -47,6 +49,10 @@ class CodeExecution(Tool):
             )
         elif runtime_arg == "nodejs":
             response = await self.execute_nodejs_code(
+                cfg, code=self.args["code"], session=session, reset=reset
+            )
+        elif runtime_arg == "mojo":
+            response = await self.execute_mojo_code(
                 cfg, code=self.args["code"], session=session, reset=reset
             )
         elif runtime_arg == "terminal":
@@ -112,7 +118,7 @@ class CodeExecution(Tool):
 
         # initialize local or remote interactive shell interface for session if needed
         if session is not None and session not in shells:
-            cwd = await self.ensure_cwd()
+            local_cwd, remote_cwd = await self.ensure_cwd()
             if ssh_enabled:
                 ssh_pass = await _resolve_ssh_pass(cfg["ssh_pass"])
                 shell = SSHInteractiveSession(
@@ -121,10 +127,10 @@ class CodeExecution(Tool):
                     cfg["ssh_port"],
                     cfg["ssh_user"],
                     ssh_pass,
-                    cwd=cwd,
+                    cwd=remote_cwd,
                 )
             else:
-                shell = LocalInteractiveSession(cwd=cwd)
+                shell = LocalInteractiveSession(cwd=local_cwd)
 
             shells[session] = ShellWrap(id=session, session=shell, running=False)
             await shell.connect()
@@ -144,6 +150,51 @@ class CodeExecution(Tool):
         command = f"node /exe/node_eval.js {escaped_code}"
         prefix = "node> " + self.format_command_for_output(code) + "\n\n"
         return await self.terminal_session(cfg, session, command, reset, prefix)
+
+    async def execute_mojo_code(self, cfg: dict, session: int, code: str, reset: bool = False):
+        # Use async subprocess directly to avoid terminal session docker exec buffering issues
+        encoded_code = base64.b64encode(code.encode()).decode()
+        container = "mojo-dev"
+        mojo_project = "/opt/mojo/mojo-test"
+        pixi_path = "/root/.pixi/bin"
+        file_id = f"mojo_exec_{int(time.time())}_{id(self)}"
+        mojo_file = f"{mojo_project}/{file_id}.mojo"
+
+        prefix = "mojo> " + self.format_command_for_output(code) + "\n\n"
+
+        try:
+            # Write code to container
+            write_proc = await asyncio.create_subprocess_exec(
+                "docker", "exec", container, "bash", "-c",
+                f"echo '{encoded_code}' | base64 -d > {mojo_file}",
+                stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE
+            )
+            await asyncio.wait_for(write_proc.wait(), timeout=15)
+
+            # Execute Mojo code
+            exec_proc = await asyncio.create_subprocess_exec(
+                "docker", "exec", container, "bash", "-c",
+                f"export PATH={pixi_path}:$PATH && cd {mojo_project} && pixi run mojo run {mojo_file} 2>&1",
+                stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE
+            )
+            stdout, stderr = await asyncio.wait_for(exec_proc.communicate(), timeout=120)
+            output = stdout.decode() if stdout else ""
+            if stderr:
+                output += stderr.decode()
+
+            # Cleanup temp file
+            cleanup_proc = await asyncio.create_subprocess_exec(
+                "docker", "exec", container, "rm", "-f", mojo_file,
+                stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE
+            )
+            await asyncio.wait_for(cleanup_proc.wait(), timeout=10)
+
+            return prefix + output.strip()
+
+        except asyncio.TimeoutError:
+            return prefix + "Error: Mojo execution timed out (120s limit)"
+        except Exception as e:
+            return prefix + f"Error executing Mojo code: {str(e)}"
 
     async def execute_terminal_command(
         self, cfg: dict, session: int, command: str, reset: bool = False
@@ -446,7 +497,7 @@ class CodeExecution(Tool):
         output = truncate_text_agent(agent=self.agent, output=output, threshold=1000000)
         return output
 
-    async def ensure_cwd(self) -> str | None:
+    async def ensure_cwd(self) -> tuple[str | None, str | None]:
         project_name = projects.get_context_project_name(self.agent.context)
         if project_name:
             path = projects.get_project_folder(project_name)
@@ -455,11 +506,16 @@ class CodeExecution(Tool):
             path = set.get("workdir_path")
 
         if not path:
-            return None
+            return None, None
 
-        normalized = files.normalize_a0_path(path)
-        await runtime.call_development_function(make_dir, normalized)
-        return normalized
+        # local_cwd: real absolute path used by LocalInteractiveSession on this machine.
+        # remote_cwd: /a0/... path used by SSHInteractiveSession talking into Docker.
+        local_cwd = files.get_abs_path(path)
+        remote_cwd = files.normalize_a0_path(path)
+
+        # mkdir via RFC when in dev mode (runs inside Docker), else create locally.
+        await runtime.call_development_function(make_dir, remote_cwd if runtime.is_development() else local_cwd)
+        return local_cwd, remote_cwd
 
 
 # ------------------------------------------------------------------
@@ -469,7 +525,9 @@ class CodeExecution(Tool):
 def _resolve_ssh_enabled(raw_value) -> bool:
     val = str(raw_value).strip().lower()
     if val == "auto":
-        return not runtime.is_dockerized()
+        # SSH is only needed in explicit development mode (dev box → Docker SSH endpoint).
+        # A plain local run (no --dockerized, no --development) should use LocalInteractiveSession.
+        return runtime.is_development()
     return val in ("true", "1", "yes", "on")
 
 
@@ -526,4 +584,11 @@ def _get_config(agent) -> dict:
 
 def make_dir(path: str):
     import os
-    os.makedirs(path, exist_ok=True)
+    import errno
+    try:
+        os.makedirs(path, exist_ok=True)
+    except OSError as e:
+        # Gracefully skip paths that cannot be created in read-only environments
+        if getattr(e, "errno", None) == errno.EROFS:
+            return
+        raise

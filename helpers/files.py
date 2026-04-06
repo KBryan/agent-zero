@@ -551,7 +551,13 @@ def create_dir_safe(dst, rename_format="{name}_{number}"):
 
 def create_dir(relative_path: str):
     abs_path = get_abs_path(relative_path)
-    os.makedirs(abs_path, exist_ok=True)
+    try:
+        os.makedirs(abs_path, exist_ok=True)
+    except OSError as e:
+        # Gracefully skip paths that cannot be created in read-only environments
+        if getattr(e, "errno", None) == 30:
+            return
+        raise
 
 
 def list_files(relative_path: str, filter: str = "*"):

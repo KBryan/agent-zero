@@ -1,240 +1,362 @@
-/* Button Styles */
-.button {
-  background: var(--color-panel);
-  font-weight: 500;
-  padding: 0.5rem 1.5rem;
-  border-radius: 6px;
-  cursor: pointer;
-  border: 1px solid var(--color-border);
-  color: var(--color-text);
-  font-size: 0.875rem;
-  font-family: "Rubik", Arial, Helvetica, sans-serif;
-  transition: background-color 0.18s cubic-bezier(0.4, 0, 0.2, 1),
-    border-color 0.18s cubic-bezier(0.4, 0, 0.2, 1),
-    color 0.18s cubic-bezier(0.4, 0, 0.2, 1),
-    box-shadow 0.18s cubic-bezier(0.4, 0, 0.2, 1),
-    filter 0.18s cubic-bezier(0.4, 0, 0.2, 1);
-  min-height: 2em; /* Standard height */
+/**
+ * Button Styles
+ * 
+ * Comprehensive button component library using BEM naming convention
+ * and design tokens from tokens.css
+ * 
+ * Naming convention:
+ * .btn — Base button
+ * .btn--[variant] — Modifier (appearance)
+ * .btn--[size] — Modifier (size)
+ * .btn__[element] — Child element
+ */
+
+/* ==========================================================================
+   Base Button
+   ========================================================================== */
+
+.btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  font-family: var(--font-main);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1.5;
+  cursor: pointer;
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  transition: 
+    background-color var(--transition-bounce),
+    border-color var(--transition-bounce),
+    color var(--transition-bounce),
+    box-shadow var(--transition-bounce),
+    filter var(--transition-bounce);
+  min-height: 2.25rem;
   box-sizing: border-box;
+  text-decoration: none;
+  white-space: nowrap;
+  user-select: none;
+  
+  /* Focus styles */
+  &:focus-visible {
+    outline: none;
+    border-color: var(--border-focus);
+    box-shadow: 0 0 0 2px var(--accent-primary);
+  }
+  
+  /* Disabled state */
+  &:disabled,
+  &.is-disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
 }
 
-.button.confirm {
-  background: var(--color-highlight);
+/* Hover effect for pointer devices */
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover:not(:disabled) {
+    filter: brightness(1.05);
+    box-shadow: 
+      0 0 0 1px color-mix(in srgb, var(--accent-primary) 35%, transparent),
+      0 6px 14px rgba(0, 0, 0, 0.12);
+  }
+}
+
+/* ==========================================================================
+   Button Variants
+   ========================================================================== */
+
+/* Primary - Filled accent button */
+.btn--primary {
+  background: var(--accent-highlight);
+  border-color: var(--accent-highlight);
   color: #fff;
+  
+  &:hover:not(:disabled) {
+    filter: brightness(1.1);
+    border-color: var(--accent-highlight);
+  }
 }
 
-.button.cancel {
-  background: var(--color-panel);
-  color: var(--color-accent);
-  /* border: 1px solid var(--color-accent); */
+/* Secondary - Outlined button */
+.btn--secondary {
+  background: transparent;
+  border-color: var(--border-default);
+  color: var(--text-primary);
+  
+  &:hover:not(:disabled) {
+    background: var(--bg-surface);
+    border-color: var(--border-hover);
+  }
 }
 
-.button:hover {
-  filter: brightness(1.05);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-primary) 35%, transparent),
-    0 6px 14px rgba(0, 0, 0, 0.12);
+/* Ghost - Minimal button */
+.btn--ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-secondary);
+  
+  &:hover:not(:disabled) {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+  }
 }
 
-.button.cancel:hover {
-  background: var(--color-panel);
-  border-color: var(--color-accent);
-  color: var(--color-accent);
+/* Danger - Destructive action */
+.btn--danger {
+  background: transparent;
+  border-color: var(--border-default);
+  color: var(--accent-error);
+  
+  &:hover:not(:disabled) {
+    background: var(--bg-surface);
+    border-color: var(--accent-error);
+    color: var(--accent-error);
+  }
 }
 
-.buttons-container {
+/* Confirm - Success/confirmation action */
+.btn--confirm {
+  background: var(--accent-success);
+  border-color: var(--accent-success);
+  color: #fff;
+  
+  &:hover:not(:disabled) {
+    filter: brightness(1.1);
+  }
+}
+
+/* ==========================================================================
+   Button Sizes
+   ========================================================================== */
+
+.btn--sm {
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-xs);
+  min-height: 1.75rem;
+}
+
+.btn--md {
+  /* Default size */
+}
+
+.btn--lg {
+  padding: var(--space-3) var(--space-5);
+  font-size: var(--text-base);
+  min-height: 2.75rem;
+}
+
+/* ==========================================================================
+   Icon Button
+   ========================================================================== */
+
+.btn--icon {
+  padding: var(--space-2);
+  border-radius: var(--radius-full);
+  min-height: 2.25rem;
+  min-width: 2.25rem;
+  
+  /* Icon sizing */
+  .material-symbols-outlined,
+  .material-icons-outlined {
+    font-size: 1.25rem;
+  }
+}
+
+.btn--icon-sm {
+  padding: var(--space-1);
+  min-height: 1.75rem;
+  min-width: 1.75rem;
+  
+  .material-symbols-outlined,
+  .material-icons-outlined {
+    font-size: 1rem;
+  }
+}
+
+/* ==========================================================================
+   Button Groups
+   ========================================================================== */
+
+.btn-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.btn-group--split {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  
+  .btn-group__left,
+  .btn-group__right {
+    display: flex;
+    gap: var(--space-2);
+  }
+}
+
+/* ==========================================================================
+   Action Buttons (Header/Toolbar)
+   ========================================================================== */
+
+.btn-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  background: var(--bg-message);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-family: var(--font-main);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition: 
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    box-shadow var(--transition-fast);
+  
+  .material-symbols-outlined {
+    font-size: 1.125rem;
+  }
+  
+  &:hover:not(:disabled) {
+    border-color: var(--accent-primary);
+    color: var(--accent-primary);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-primary) 20%, transparent);
+  }
+  
+  /* Variants */
+  &--confirm:hover {
+    border-color: var(--accent-success);
+    color: var(--accent-success);
+  }
+  
+  &--danger:hover {
+    border-color: var(--accent-error);
+    color: var(--accent-error);
+  }
+  
+  &--edit:hover,
+  &--copy:hover {
+    border-color: var(--accent-primary);
+    color: var(--accent-primary);
+  }
+}
+
+/* ==========================================================================
+   Inline Action Buttons (Table/Row Actions)
+   ========================================================================== */
+
+.btn-inline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  background: transparent;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: 
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    box-shadow var(--transition-fast);
+  
+  .material-symbols-outlined {
+    font-size: 1.125rem;
+  }
+  
+  &:hover:not(:disabled) {
+    background: var(--bg-surface);
+    border-color: var(--accent-primary);
+    color: var(--accent-primary);
+    box-shadow: 
+      0 0 0 1px color-mix(in srgb, var(--accent-primary) 20%, transparent),
+      0 4px 10px rgba(0, 0, 0, 0.1);
+  }
+  
+  &--danger:hover {
+    border-color: var(--accent-error);
+    color: var(--accent-error);
+  }
+}
+
+/* ==========================================================================
+   Confirmation State
+   ========================================================================== */
+
+.btn.is-confirming {
+  background: var(--accent-highlight) !important;
+  border-color: var(--accent-highlight) !important;
+  color: #fff !important;
+  
+  &:hover {
+    filter: brightness(1.1);
+  }
+}
+
+/* ==========================================================================
+   Legacy Support (gradual migration)
+   ========================================================================== */
+
+/* Map old classes to new system */
+.button {
+  composes: btn;
+}
+
+.button.confirm {
+  composes: btn--primary;
+}
+
+.button.cancel {
+  composes: btn--danger;
+}
+
+.buttons-container {
+  composes: btn-group--split;
 }
 
 .buttons-left {
-  display: flex;
-  justify-content: flex-start;
-  gap: 0.5em;
+  composes: btn-group__left;
 }
 
 .buttons-right {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.5em;
+  composes: btn-group__right;
 }
 
 .icon-button {
-  padding-left: 0.75rem;
-  padding-right: 0.75rem;
+  composes: btn--icon;
 }
 
-/* Action Header Buttons - for modal headers with confirm/cancel/edit/delete actions */
 .btn-action-header {
-  padding: 0.4rem 0.6rem;
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  background: var(--color-message-bg);
-  color: var(--color-text);
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease,
-    color 0.15s ease, box-shadow 0.15s ease;
+  composes: btn-action;
 }
 
-.btn-action-header .material-symbols-outlined {
-  font-size: 18px;
-}
-
-.btn-action-header:hover {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-primary) 20%, transparent);
-}
-
-.btn-action-header.confirm:hover {
-  border-color: #4CAF50;
-  color: #4CAF50;
-  background: var(--color-background);
-}
-
-.btn-action-header.cancel:hover {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
-  background: var(--color-background);
-}
-
-.btn-action-header.delete:hover {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
-}
-
-.btn-action-header.edit:hover,
-.btn-action-header.copy:hover,
-.btn-action-header.copy-all:hover,
-.btn-action-header.copy-content:hover {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
-}
-
-/* Table/Row Action Buttons - for inline row actions (run, edit, delete, etc.) */
-.btn-action {
-  background: none;
-  border: 1px solid var(--color-border);
-  padding: 0.25rem;
-  color: var(--color-text);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 4px;
-  cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease,
-    color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.btn-action .material-symbols-outlined {
-  font-size: 18px;
-}
-
-.btn-action:hover {
-  background: var(--color-panel);
-  border-color: var(--color-primary);
-  color: var(--color-primary);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-primary) 20%, transparent),
-    0 4px 10px rgba(0, 0, 0, 0.1);
-}
-
-.btn-action.delete:hover {
-  background: var(--color-panel);
-  border-color: var(--color-accent);
-  color: var(--color-accent);
-}
-
-/* Icon Button - minimal padding for icon-only buttons */
 .btn-icon {
-  background: transparent;
-  border: 1px solid var(--color-border);
-  color: var(--color-text);
-  padding: 0.25rem;
-  display: flex;
-  align-items: center;
-  border-radius: 4px;
-  cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease,
-    color 0.15s ease, box-shadow 0.15s ease;
+  composes: btn--icon;
 }
 
-.btn-icon:hover:not(:disabled) {
-  background: var(--color-panel);
-  border-color: var(--color-primary);
-  color: var(--color-text);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-primary) 20%, transparent);
-}
-
-.btn-icon:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.btn-icon .material-symbols-outlined {
-  font-size: 20px;
-}
-
-/* Actions wrapper for grouping action buttons */
-.actions-wrapper {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-/* Inline Confirmation State */
-.confirming {
-  border-color: var(--color-highlight) !important;
-  background-color: var(--color-highlight) !important;
-  color: #fff !important;
-}
-
-.confirming:hover {
-  filter: brightness(1.1);
-}
-
-/* Standard icon-only action button for destructive actions */
 .btn-icon-action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: 1px solid var(--color-border);
-  border-radius: 0.25rem;
-  color: var(--color-primary);
-  cursor: pointer;
-  padding: 0.25rem;
-  width: 1.75rem;
-  height: 1.75rem;
-  transition: background-color 0.18s cubic-bezier(0.4, 0, 0.2, 1),
-    border-color 0.18s cubic-bezier(0.4, 0, 0.2, 1),
-    color 0.18s cubic-bezier(0.4, 0, 0.2, 1),
-    box-shadow 0.18s cubic-bezier(0.4, 0, 0.2, 1);
-  flex-shrink: 0;
+  composes: btn--icon;
+  composes: btn--sm;
 }
 
-.btn-icon-action .material-symbols-outlined,
-.btn-icon-action .material-icons-outlined {
-  font-size: 1rem;
+.confirming {
+  composes: is-confirming;
 }
 
-.btn-icon-action:hover {
-  border-color: var(--color-primary);
-  background-color: var(--color-background-hover);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-primary) 20%, transparent);
-}
-
-.btn-icon-action:active {
-  background-color: var(--color-background-hover);
-  color: var(--color-primary);
-}
-
-.btn-icon-action.danger:hover {
-  border-color: #e57373;
-  color: #e57373;
+.actions-wrapper {
+  composes: btn-group;
 }

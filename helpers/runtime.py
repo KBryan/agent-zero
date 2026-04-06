@@ -166,6 +166,187 @@ def call_development_function_sync(
     return cast(T, result)
 
 
+import argparse
+import inspect
+import secrets
+from pathlib import Path
+from typing import TypeVar, Callable, Awaitable, Union, overload, cast
+from helpers import dotenv, rfc, settings, files
+import asyncio
+import threading
+import queue
+import sys
+import nest_asyncio
+
+nest_asyncio.apply()
+
+T = TypeVar("T")
+R = TypeVar("R")
+
+parser = argparse.ArgumentParser()
+args = {}
+dockerman = None
+runtime_id = None
+
+
+def initialize():
+    global args
+    if args:
+        return
+
+    parser.add_argument("--port", type=int, default=None, help="Web UI port")
+    parser.add_argument("--host", type=str, default=None, help="Web UI host")
+
+    parser.add_argument(
+        "--cloudflare_tunnel",
+        action="store_true",
+        help="Use cloudflare tunnel for public URL",
+    )
+    parser.add_argument(
+        "--development",
+        action="store_true",
+        help="Development mode",
+    )
+    parser.add_argument(
+        "--dockerized",
+        action="store_true",
+        help="Running inside Docker",
+    )
+
+    known, unknown = parser.parse_known_args()
+    args.update(vars(known))
+
+    for arg in unknown:
+        if "=" in arg:
+            key, value = arg.split("=", 1)
+            key = key.lstrip("-")
+            args[key] = value
+
+
+def get_arg(name: str):
+    global args
+    return args.get(name, None)
+
+
+def has_arg(name: str):
+    global args
+    return name in args
+
+
+def is_dockerized() -> bool:
+    return bool(get_arg("dockerized"))
+
+
+def is_development() -> bool:
+    return bool(get_arg("development"))
+
+
+def get_local_url():
+    if is_dockerized():
+        return "host.docker.internal"
+    return "127.0.0.1"
+
+
+def get_runtime_id() -> str:
+    global runtime_id
+    if not runtime_id:
+        runtime_id = secrets.token_hex(8)
+    return runtime_id
+
+
+def get_persistent_id() -> str:
+    id = dotenv.get_dotenv_value("A0_PERSISTENT_RUNTIME_ID")
+    if not id:
+        id = secrets.token_hex(16)
+        dotenv.save_dotenv_value("A0_PERSISTENT_RUNTIME_ID", id)
+    return id
+
+
+@overload
+async def call_development_function(
+    func: Callable[..., Awaitable[T]], *args, **kwargs
+) -> T: ...
+
+
+@overload
+async def call_development_function(func: Callable[..., T], *args, **kwargs) -> T: ...
+
+
+async def call_development_function(
+    func: Union[Callable[..., T], Callable[..., Awaitable[T]]], *args, **kwargs
+) -> T:
+    if is_development():
+        url = _get_rfc_url()
+        password = _get_rfc_password()
+
+        module_path = Path(
+            files.deabsolute_path(func.__code__.co_filename)
+        ).with_suffix("")
+        module = ".".join(module_path.parts)
+
+        result = await rfc.call_rfc(
+            url=url,
+            password=password,
+            module=module,
+            function_name=func.__name__,
+            args=list(args),
+            kwargs=kwargs,
+        )
+        return cast(T, result)
+
+    if inspect.iscoroutinefunction(func):
+        return await func(*args, **kwargs)
+
+    return func(*args, **kwargs)  # type: ignore
+
+
+async def handle_rfc(rfc_call: rfc.RFCCall):
+    return await rfc.handle_rfc(rfc_call=rfc_call, password=_get_rfc_password())
+
+
+def _get_rfc_password() -> str:
+    password = dotenv.get_dotenv_value(dotenv.KEY_RFC_PASSWORD)
+    if not password:
+        raise Exception("No RFC password, cannot handle RFC calls.")
+    return password
+
+
+def _get_rfc_url() -> str:
+    set = settings.get_settings()
+    url = set["rfc_url"]
+    if "://" not in url:
+        url = "http://" + url
+    url = url.rstrip("/")
+    url = f"{url}:{set['rfc_port_http']}/api/rfc"
+    return url
+
+
+def call_development_function_sync(
+    func: Union[Callable[..., T], Callable[..., Awaitable[T]]], *args, **kwargs
+) -> T:
+    result_queue: queue.Queue = queue.Queue()
+    error_queue: queue.Queue = queue.Queue()
+
+    def run_in_thread():
+        try:
+            result = asyncio.run(call_development_function(func, *args, **kwargs))
+            result_queue.put(result)
+        except Exception as e:
+            error_queue.put(e)
+
+    thread = threading.Thread(target=run_in_thread, daemon=True)
+    thread.start()
+    thread.join(timeout=30)
+
+    if thread.is_alive():
+        raise TimeoutError("Function call timed out after 30 seconds")
+
+    if not error_queue.empty():
+        raise error_queue.get_nowait()
+
+    return cast(T, result_queue.get_nowait())
+
+
 def get_web_ui_port():
     web_ui_port = (
         get_arg("port") or int(dotenv.get_dotenv_value("WEB_UI_PORT", 0)) or 5000
@@ -193,5 +374,4 @@ def is_windows():
 def get_terminal_executable():
     if is_windows():
         return "powershell.exe"
-    else:
-        return "/bin/bash"
+    return "/bin/bash"

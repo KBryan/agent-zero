@@ -426,7 +426,10 @@ def is_official_agent_zero_repo() -> bool:
 
 
 def clone_repo(url: str, dest: str, token: str | None = None):
-    """Clone a git repository. Uses http.extraHeader for token auth (never stored in URL/config)."""
+    """Clone a git repository. Uses http.extraHeader for token auth (never stored in URL/config).
+    
+    For public repos without token: disables credential helpers to prevent prompt errors.
+    """
     cmd = ['git']
     
     if token:
@@ -434,6 +437,12 @@ def clone_repo(url: str, dest: str, token: str | None = None):
         auth_string = f"x-access-token:{token}"
         auth_base64 = base64.b64encode(auth_string.encode()).decode()
         cmd.extend(['-c', f'http.extraHeader=Authorization: Basic {auth_base64}'])
+    else:
+        # For public repos: disable credential helpers to prevent "terminal prompts disabled" errors
+        cmd.extend([
+            '-c', 'credential.helper=',
+            '-c', 'core.askPass=true',
+        ])
     
     cmd.extend(['clone', '--progress', '--', url, dest])
     

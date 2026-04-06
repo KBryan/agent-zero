@@ -7,7 +7,7 @@ Tech Stack: Python 3.12+ | Flask | Alpine.js | LiteLLM | WebSocket (Socket.io)
 Dev Server: python run_ui.py (runs on http://localhost:50001 by default)
 Run Tests: pytest (standard) or pytest tests/test_name.py (file-scoped)
 Documentation: README.md | docs/
-Frontend Deep Dives: [Component System](docs/agents/AGENTS.components.md) | [Modal System](docs/agents/AGENTS.modals.md) | [Plugin Architecture](docs/agents/AGENTS.plugins.md) | [Banners & Discovery](docs/agents/AGENTS.banners.md)
+Frontend Deep Dives: [Component System](docs/agents/AGENTS.components.md) | [Modal System](docs/agents/AGENTS.modals.md) | [Plugin Architecture](docs/agents/AGENTS.plugins.md) | [Banners & Discovery](docs/agents/AGENTS.banners.md) | [UI Style Guide](docs/UI_STYLE_GUIDE.md)
 
 ---
 
@@ -130,6 +130,20 @@ Key Files:
 ```
 - Store Registration: Use createStore from /js/AlpineStore.js.
 - Modals: Use openModal(path) and closeModal() from /js/modals.js.
+
+### Styling & CSS
+**New Design System**: We use a token-based CSS architecture. See `docs/UI_STYLE_GUIDE.md` for comprehensive guidelines.
+- **Design Tokens**: Always use CSS custom properties from `webui/css/tokens.css`:
+  - Colors: `--bg-base`, `--text-primary`, `--accent-highlight`, `--border-default`
+  - Spacing: `--space-1` (4px) through `--space-10` (64px) - 8px grid system
+  - Typography: `--text-xs` through `--text-2xl`, `--font-main`, `--font-code`
+  - Radius: `--radius-sm` (4px) through `--radius-xl` (18px)
+  - Transitions: `--transition-fast`, `--transition-base`, `--transition-bounce`
+- **BEM Naming**: Use `.btn--primary`, `.btn--lg`, `.card__header` patterns
+- **No Frameworks**: Vanilla CSS only - no Tailwind, Bootstrap CSS, etc.
+- **Theming**: Dark mode first (`.theme-dark`), light mode as override (`.theme-light` or legacy `.light-mode`)
+- **Mobile First**: Responsive breakpoints at 640px, 768px, 1024px, 1280px
+- **Accessibility**: Include focus styles, support `prefers-reduced-motion`
 
 ### Plugin Architecture
 - Location: Always develop new plugins in usr/plugins/.
